@@ -1,17 +1,29 @@
 @echo off
+rem ZipInfoShell registration wrapper.
+rem Real work is done by install.ps1; this file exists so users can double click.
+setlocal
+cd /d "%~dp0"
 
-NET SESSION >nul 2>&1
-if %errorLevel% neq 0 (
-    echo 此脚本需要管理员权限运行。
+if not exist "%~dp0install.ps1" (
+    echo [ERROR] install.ps1 not found next to reg.cmd.
     pause
     exit /b 1
 )
 
-cd /d "%~dp0"
-copy 7z.dll %systemroot%\system32
-regasm.exe ZipInfoShell.dll /Codebase
+where powershell.exe >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] Windows PowerShell not found. Windows 7 SP1 or later is required.
+    pause
+    exit /b 1
+)
 
-taskkill /F /IM explorer.exe
-start explorer.exe
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" -Action Register %*
+set "RC=%errorlevel%"
 
-pause&&exit
+if not "%RC%"=="0" (
+    echo.
+    echo Registration failed with exit code %RC%.
+    pause
+)
+
+exit /b %RC%
